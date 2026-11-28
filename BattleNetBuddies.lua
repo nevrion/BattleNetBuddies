@@ -258,6 +258,13 @@ local function isWoWClient(p)
   return p:lower():find("^wow") ~= nil
 end
 
+-- Anderes WoW-Produkt als ich (z.B. Retail-Charakter, während ich Forever spiele)? Nur wenn beide
+-- Projekt-IDs bekannt sind und sich unterscheiden; fehlt eine Angabe, wird der Charakter wie bisher übernommen.
+local function foreignProduct(g)
+  local mine, theirs = WOW_PROJECT_ID, g and g.wowProjectID
+  return mine ~= nil and theirs ~= nil and theirs ~= 0 and theirs ~= mine
+end
+
 local function scanBattleNet()
   local n = 0
   NP.onlineBN = {}
@@ -269,7 +276,13 @@ local function scanBattleNet()
         local function take(g)
           if g and g.characterName and g.characterName ~= "" then
             -- nur WoW-Charaktere (andere Spiele haben keinen Post)
-            if isWoWClient(g.clientProgram) then
+            if foreignProduct(g) then
+              -- schon gespeicherte Einträge dieses Charakters (aus früheren Versionen) entfernen
+              local rk = normRealm(g.realmName or g.realmDisplayName)
+              local nk = lower(g.characterName)
+              if db.chars[nk .. "|" .. (rk or "?")] then db.chars[nk .. "|" .. (rk or "?")] = nil end
+              if db.chars[nk .. "|?"] then db.chars[nk .. "|?"] = nil end
+            elseif isWoWClient(g.clientProgram) then
               if g.isOnline ~= false then NP.onlineBN[bareName(g.characterName)] = true end
               -- ohne BattleTag meldet Forever reine Ingame-Charakterfreunde über diese Liste
               local real = info.battleTag and info.battleTag ~= ""
@@ -1447,7 +1460,7 @@ SlashCmdList["BNB"] = function(msg)
             verdict = "ausgeblendet: Server " .. (realmOk(c.realmKey) and "ok" or "ANDERS")
               .. ", Fraktion " .. (c.faction == myFaction() and "ok" or ("ANDERS (" .. tostring(c.faction) .. ")"))
           end
-          say(g.characterName .. " | client=" .. tostring(g.clientProgram) .. " online=" .. tostring(g.isOnline) .. " | realm=" .. tostring(g.realmName) .. " | realmID=" .. tostring(g.realmID)
+          say(g.characterName .. " | client=" .. tostring(g.clientProgram) .. " online=" .. tostring(g.isOnline) .. " | realm=" .. tostring(g.realmName) .. " | realmID=" .. tostring(g.realmID) .. " | project=" .. tostring(g.wowProjectID) .. "/ich=" .. tostring(WOW_PROJECT_ID)
             .. " | " .. tostring(g.factionName) .. " -> " .. verdict)
           shown = shown + 1
           if shown >= 10 then break end
