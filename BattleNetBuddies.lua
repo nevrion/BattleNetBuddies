@@ -128,8 +128,14 @@ local function remember(name, src, tag, acc, class, level, realm, faction)
   if src == "freund" then c.bn = true elseif src == "liste" then c.fl = true elseif src == "manuell" then c.manual = true end
   if realm and realm ~= "" then c.realm = realm; c.realmKey = rk end
   if fk then c.faction = fk end
-  if tag and tag ~= "" then c.tag = tag end
-  if acc and acc ~= "" then c.acc = acc end
+  if tag and tag ~= "" then
+    -- BattleTag und Kontoname gehören zusammen und kommen aus demselben Freundeseintrag:
+    -- gemeinsam überschreiben, sonst bleibt ein leerer accountName als Altwert eines anderen Freundes stehen
+    c.tag = tag
+    c.acc = (acc and acc ~= "") and acc or nil
+  elseif acc and acc ~= "" then
+    c.acc = acc
+  end
   if class and class ~= "" then c.class = class end
   if level and tonumber(level) and tonumber(level) > 0 then c.level = tonumber(level) end
   c.key = key
@@ -138,8 +144,9 @@ end
 
 -- Alle Namen des Freundes (gleiche BattleTag) für die Anzeige "Alt von ..."
 local function friendLabel(c)
-  if c.acc and c.acc ~= "" then return c.acc end
+  -- mit BattleTag ist der Name davor maßgeblich (passt zur Gruppenzeile), Kontoname nur ohne BattleTag
   if c.tag then return (c.tag:gsub("#.*$", "")) end
+  if c.acc and c.acc ~= "" then return c.acc end
   return nil
 end
 
@@ -217,7 +224,7 @@ end
 -- Einmalige Aufräumarbeit (0.11.0): Namen aus Gilde, Gruppe, Flüstern und Post entfernen, reine
 -- Ingame-Freunde (ohne BattleTag) als solche markieren, Sekundärberufe streichen, auf 2 Berufe kürzen
 function NP.Migrate()
-  if not db or (db.v or 0) >= 3 then return end
+  if not db or (db.v or 0) >= 4 then return end
   for key, c in pairs(db.chars) do
     local src = c.src
     if src == "freund" and not c.tag then c.src = "liste"; c.fl = true; c.bn = nil; c.acc = nil
@@ -231,7 +238,11 @@ function NP.Migrate()
     for _, k in ipairs(list) do if PROF_BY_KEY[k] and #out < MAX_PROFS then out[#out + 1] = k end end
     db.profs[key] = (#out > 0) and out or nil
   end
-  db.v = 3
+  -- 0.14.2: Kontoname bei Charakteren mit BattleTag verwerfen (stammte teils von anderen Freunden)
+  for _, c in pairs(db.chars) do
+    if c.tag then c.acc = nil end
+  end
+  db.v = 4
 end
 
 ----------------------------------------------------------------------
@@ -434,11 +445,12 @@ local function classColor(class)
   return unpack(C.text)
 end
 
-local function describe(c)
+local function describe(c, grouped)
   local parts = {}
   local note = getNote(c)
   if note then parts[#parts + 1] = "|cffffcc5c" .. (#note > 20 and (note:sub(1, 19) .. "…") or note) .. "|r" end
-  local lab = friendLabel(c)
+  -- unter der Freundes-Kopfzeile wäre der Freundesname nur Wiederholung
+  local lab = (not grouped) and friendLabel(c) or nil
   if lab then parts[#parts + 1] = lab end
   if c.level then parts[#parts + 1] = L("Stufe ", "Lvl ") .. c.level end
   return table.concat(parts, " · ")
@@ -666,7 +678,7 @@ local function fillRow(r, res, first, indent)
   end
   r.icon:SetDesaturated(not ok)
   if ok then
-    r.info:SetText(describe(c)); r.info:SetTextColor(unpack(C.dim))
+    r.info:SetText(describe(c, indent ~= nil)); r.info:SetTextColor(unpack(C.dim))
   else
     r.info:SetText(worldLabel(c)); r.info:SetTextColor(unpack(C.red))
   end

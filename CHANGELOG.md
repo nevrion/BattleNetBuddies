@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.2
+- **EN:** Fix: characters of a Battle.net friend could show the name of a different friend on the right side of the list (e.g. three characters under one BattleTag, labelled with two other accounts). The BattleTag and the account name are now always stored together, and the friend name is taken from the BattleTag. Under a friend's header the name is no longer repeated per character. Old wrong labels are cleared once on first start.
+- **DE:** Behoben: Charaktere eines Battle.net-Freundes konnten rechts in der Liste den Namen eines anderen Freundes zeigen (z.B. drei Charaktere unter einem BattleTag, beschriftet mit zwei fremden Konten). BattleTag und Kontoname werden jetzt immer gemeinsam gespeichert, der Freundesname kommt aus dem BattleTag. Unter der Kopfzeile eines Freundes wird der Name nicht mehr bei jedem Charakter wiederholt. Alte falsche Beschriftungen werden beim ersten Start einmalig gelöscht.
+
 ## 0.14.1
 - **EN:** Fix: when WoW Forever reports no realm at all (empty realm name for you and your friends), same-realm friends of your faction are no longer hidden; before, no realm meant no friend was ever shown. Friends are now picked up whatever the game reports as the client program, as long as it starts with "WoW" (before only exactly "WoW" or "WoWC", so friends could vanish if WoW Forever changed the spelling). `/bnb debug` now also shows the client program and online state of each friend.
 - **DE:** Behoben: Meldet WoW Forever gar keinen Server (leerer Servername bei dir und deinen Freunden), werden Freunde deiner Fraktion nicht mehr ausgeblendet; vorher wurde ohne Server nie ein Freund gezeigt. Freunde werden jetzt übernommen, egal wie das Spiel das Client-Programm schreibt, solange es mit "WoW" beginnt (vorher nur genau "WoW" oder "WoWC", Freunde konnten verschwinden, wenn WoW Forever die Schreibweise ändert). `/bnb debug` zeigt jetzt auch Client-Programm und Online-Status jedes Freundes.
